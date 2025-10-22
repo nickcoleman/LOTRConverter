@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TipKit
 
 struct ContentView: View {
     @State var showExchangeInfo = false
@@ -14,8 +15,13 @@ struct ContentView: View {
     @State var leftCurrencyAmount = ""
     @State var rightCurrencyAmount = ""
     
+    @FocusState var leftTyping
+    @FocusState var rightTyping
+    
     @State var leftCurrency = Currency.silverPiece
     @State var rightCurrency: Currency = .goldPiece
+    
+    let currencyTip = CurrencyTip()
     
     var body: some View {
         ZStack {
@@ -53,10 +59,22 @@ struct ContentView: View {
                         TextField("Amount", text: $leftCurrencyAmount)
                             .keyboardType(.decimalPad)
                             .textFieldStyle(.roundedBorder)
+                            .focused($leftTyping)
+                            .onChange(of: leftCurrencyAmount) {
+                                if leftTyping {
+                                    rightCurrencyAmount = leftCurrency.convert(
+                                        leftCurrencyAmount,
+                                        to: rightCurrency
+                                    )
+                                }
+                            }
+                        
                     } // End VStack: Left Currency Section
                     .onTapGesture {
                         showCurrencySelection.toggle()
+                        currencyTip.invalidate(reason: .actionPerformed)
                     }
+                    .popoverTip(currencyTip, arrowEdge: .top)
                     
                     
                     Image(systemName: "equal")
@@ -74,17 +92,32 @@ struct ContentView: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(height: 33)
+
                             
                         } // End HStack: Gold Currency Info
                         .padding(.bottom, -5)
                         .onTapGesture {
                             showCurrencySelection.toggle()
+                            currencyTip.invalidate(reason: .actionPerformed)
                         }
+                        .popoverTip(currencyTip, arrowEdge: .top)
+                            
+                            
                         
                         TextField("Amount", text: $rightCurrencyAmount)
                             .keyboardType(.decimalPad)
                             .textFieldStyle(.roundedBorder)
                             .multilineTextAlignment(.trailing)
+                            .focused($rightTyping)
+                            .onChange(of: rightCurrencyAmount) {
+                                // Only update leftCurrencyAmount if the user is typing in the right field
+                                if rightTyping {
+                                    leftCurrencyAmount = rightCurrency.convert(
+                                        rightCurrencyAmount,
+                                        to: leftCurrency
+                                    )
+                                }
+                            }
                         
                     } // End VStack: Right Currency Conversion Section
                 } // End HStack: Currency Conversion Section
@@ -104,9 +137,27 @@ struct ContentView: View {
                             .font(.largeTitle)
                             .foregroundStyle(.white)
                     }
-                    .padding(.trailing, 20)                } // End HStack: Info Button
+                    .padding(.trailing, 20)
+                } // End HStack: Info Button
             } // End Main VStack
         } // End ZStack
+        .task {
+            try? Tips.configure()
+        }
+        .onChange(of: leftCurrency) {
+            // Whenever the left currency changes such as when a new Coin type is selected, update the right amount
+            rightCurrencyAmount = leftCurrency.convert(
+                leftCurrencyAmount,
+                to: rightCurrency
+            )
+        }
+        .onChange(of: rightCurrency) {
+            // Whenever the right currency changes such as when a new Coin type is selected, update the right amount
+            rightCurrencyAmount = leftCurrency.convert(
+                leftCurrencyAmount,
+                to: rightCurrency
+            )
+        }
         .sheet(isPresented: $showExchangeInfo) {
             ExchangeInfo()
         }
@@ -119,7 +170,9 @@ struct ContentView: View {
                 topCurrency: $leftCurrency,
                 bottomCurrency: $rightCurrency
             )
+                
         }
+
     }
 }
 

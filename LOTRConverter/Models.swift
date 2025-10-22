@@ -7,12 +7,12 @@
 
 import SwiftUI
 
-enum Currency: String, CaseIterable, Identifiable {
-    case copperPenny
-    case silverPenny
-    case silverPiece
-    case goldPenny
-    case goldPiece
+enum Currency: Double, CaseIterable, Identifiable {
+    case copperPenny = 6400
+    case silverPenny = 64
+    case silverPiece = 16
+    case goldPenny = 4
+    case goldPiece = 1
     
     var id: Currency { self }
     
@@ -34,5 +34,17 @@ enum Currency: String, CaseIterable, Identifiable {
         case .goldPenny: return "Gold Penny"
         case .goldPiece: return "Gold Piece"
         }
+    }
+    
+    
+    /// Converts an amount from the current currency to the target currency.
+    /// - Parameters:
+    ///   - amountString: The amount to convert, as a string.
+    ///   - targetCurrency: The currency to convert to.
+    /// - Returns: The converted amount as a formatted string, or an empty string if input is invalid.
+    func convert(_ amountString: String, to targetCurrency: Currency) -> String {
+        guard let amount = Double(amountString) else { return "" }
+        let convertedAmount = (amount / self.rawValue) * targetCurrency.rawValue
+        return String(format: "%.2f", convertedAmount)
     }
 }
